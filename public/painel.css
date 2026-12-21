@@ -39,3 +39,14 @@ nav button:last-child,nav button:hover{background:#fdb834;border-color:#fdb834;c
 }
 @media print{nav,#opcoes,#aviso{display:none!important}}
 @media(min-width:701px){.C .alvo{top:4%;left:89%}}
+#limparBase{color:#a51e14;background:#fff3ef;border-color:#edc2b8}
+#limparBase:hover,#confirmar{background:#ad2117;color:white}
+#exclusao{width:min(460px,94vw);border:0;border-radius:15px;padding:25px;color:#452521;line-height:1.45}
+#exclusao::backdrop{background:#24141799}
+#exclusao h2{margin:0;color:#a51e14;font-size:22px}
+#exclusao input{display:block;width:100%;padding:10px;border-radius:7px;border:1px solid #c3b6ab;margin:6px 0 14px;font-size:16px}
+#exclusao button{border:0;padding:12px;border-radius:8px;cursor:pointer;font-weight:600}
+#exclusao form>div{display:flex;justify-content:space-between;gap:8px}
+#erroLimpeza{color:#ad2117}
+#contagem{font-weight:700}
+button:disabled{opacity:.6;cursor:wait}

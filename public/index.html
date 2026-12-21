@@ -329,6 +329,17 @@ td{
 <link rel="stylesheet" href="/painel.css">
 <script defer src="/excel.js"></script><script defer src="/cadastro.js"></script></head>
 <body>
+<dialog id="exclusao" aria-labelledby="tituloExcluir">
+<form id="apagar">
+<h2 id="tituloExcluir">Limpar banco de dados?</h2>
+<p id="contagem"></p>
+<p>Esta ação exclui todos os equipamentos e o histórico de avaliações de todas as linhas. Não há como desfazer pelo aplicativo. Exporte a planilha antes de continuar.</p>
+<label>Senha exclusiva de limpeza<input required type="password" id="chave" autocomplete="off"></label>
+<label>Digite <b>APAGAR TUDO</b> para confirmar<input required pattern="APAGAR TUDO" id="frase" autocomplete="off"></label>
+<p id="erroLimpeza" role="alert"></p>
+<div><button type="button" id="cancelar" autofocus>Cancelar</button><button id="confirmar" type="submit">Excluir definitivamente</button></div>
+</form></dialog>
+<script defer src="/dados.js"></script>
 <section id="painel" hidden>
 <nav><button id="voltar">← Avaliação</button><button id="atualizar">Atualizar</button></nav>
 <div id="grafico">
@@ -342,7 +353,7 @@ td{
   <div class="sticky">
     <header class="header">
       <div class="topo"><h1>Avaliação de Criticidade de Equipamentos</h1>
-<nav><button id="importar">Importar planilha</button><button id="abrir">Acompanhamento</button></nav></div>
+<nav><button id="importar">Importar planilha</button><button id="exportar">Exportar lançamentos</button><button id="limparBase">Limpar banco de dados</button><button id="abrir">Acompanhamento</button></nav></div>
 <input type="file" id="arquivo" accept=".xlsx" hidden><div id="aviso" role="status"></div>
       <div class="meta">
         <div class="field"><label>TAG / Código</label><input id="tag" autocomplete="off" placeholder="Buscar TAG ou nome" aria-label="TAG" aria-controls="opcoes"><div id="opcoes" hidden></div></div>

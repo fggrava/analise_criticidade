@@ -3,3 +3,4 @@ public/excel.js
 .env*
 upload/
 .codex/
+public/exceljs.js
