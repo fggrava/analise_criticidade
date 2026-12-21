@@ -11,7 +11,6 @@ export default async function handler(req,res){
     order by (tag=${q}) desc,starts_with(tag,${q}) desc,tag limit 50`)
   }
   if(req.method!=='POST')return res.status(405).end()
-  if(!process.env.IMPORT_PASSWORD||req.headers['x-import-key']!==process.env.IMPORT_PASSWORD)return res.status(401).end()
   if(req.headers['content-type']!=='application/json'||req.headers.origin!=='https://'+req.headers.host)return res.status(403).end()
   const rows=req.body
   if(!Array.isArray(rows)||!rows.length||rows.length>25000||rows.some(r=>!Array.isArray(r)||r.length!==8||r.some(v=>typeof v!=='string'||v.length>500||v.includes('\0'))||!r[0].trim()||!r[1].trim()))return res.status(400).end()

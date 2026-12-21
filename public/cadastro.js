@@ -1,7 +1,6 @@
 const tagInput=el('tag'),box=el('opcoes'),file=el('arquivo'),note=el('aviso')
 async function request(path,options){
  const resp=await fetch('/api/equipamentos'+path,options)
- if(resp.status===401)throw Error('Senha de importação inválida.')
  if(!resp.ok)throw Error('Falha ao acessar o cadastro. Tente novamente.')
  return resp.json()
 }
@@ -30,9 +29,8 @@ file.onchange=async()=>{
   if(!rows.length)throw Error('Planilha sem equipamentos.')
   if(rows.length>25000||new Blob([body]).size>4200000)throw Error('Divida a planilha mantendo o cabeçalho em cada arquivo.')
   if(!confirm('Importar ou atualizar '+rows.length+' equipamentos? As avaliações serão preservadas.')){note.textContent='';return}
-  const key=await askPassword();if(!key){note.textContent='Importação cancelada.';return}
   note.textContent='Importando…'
-  const result=await request('',{method:'POST',headers:{'Content-Type':'application/json','x-import-key':key},body})
+  const result=await request('',{method:'POST',headers:{'Content-Type':'application/json'},body})
   note.textContent=result.total+' equipamentos processados.'
  }catch(err){note.textContent=err.message}finally{el('importar').disabled=false}
 }
@@ -109,12 +107,3 @@ async function refresh(){
 el('abrir').onclick=()=>{document.querySelector('.page').hidden=true;el('painel').hidden=false;refresh()}
 el('voltar').onclick=()=>{el('painel').hidden=true;document.querySelector('.page').hidden=false}
 el('atualizar').onclick=refresh
-function askPassword(){
- const dialog=document.createElement('dialog')
- dialog.innerHTML='<form method="dialog"><strong>Importar equipamentos</strong><p><label>Senha de importação<br><input type="password" autocomplete="off" autofocus></label></p><nav><button value="ok">Importar</button><button value="cancel">Cancelar</button></nav></form>'
- document.body.append(dialog)
- return new Promise(resolve=>{
-  dialog.onclose=()=>{resolve(dialog.returnValue==='ok'?dialog.querySelector('input').value:'');dialog.remove()}
-  dialog.showModal()
- })
-}

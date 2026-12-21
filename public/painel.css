@@ -39,4 +39,3 @@ nav button:last-child,nav button:hover{background:#fdb834;border-color:#fdb834;c
 }
 @media print{nav,#opcoes,#aviso{display:none!important}}
 @media(min-width:701px){.C .alvo{top:4%;left:89%}}
-dialog{border:0;border-radius:14px;padding:24px;color:#672f25}dialog input{padding:10px;margin-top:8px;border:1px solid #ccc;border-radius:6px;width:100%}dialog::backdrop{background:#20141066}
