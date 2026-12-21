@@ -1,1 +1,1 @@
-{"outputDirectory":"public","regions":["gru1"]}
+{"outputDirectory":"public","buildCommand":"npm run build","regions":["gru1"]}

@@ -326,15 +326,26 @@ td{
   .btn,.save-feedback{display:none!important}
 }
 </style>
-</head>
+<link rel="stylesheet" href="/painel.css">
+<script defer src="/excel.js"></script><script defer src="/cadastro.js"></script></head>
 <body>
+<section id="painel" hidden>
+<nav><button id="voltar">← Avaliação</button><button id="atualizar">Atualizar</button></nav>
+<div id="grafico">
+<label>SELECIONE LINHA<select id="linha"><option value="">Todos</option></select></label>
+<div id="total"><strong></strong>ATIVOS TOTAL</div>
+<div id="meta">META</div>
+<div id="piramide"></div>
+</div><p id="resumo" role="status"></p></section>
 <div class="page">
 
   <div class="sticky">
     <header class="header">
-      <h1>Avaliação de Criticidade de Equipamentos</h1>
+      <div class="topo"><h1>Avaliação de Criticidade de Equipamentos</h1>
+<nav><button id="importar">Importar planilha</button><button id="abrir">Acompanhamento</button></nav></div>
+<input type="file" id="arquivo" accept=".xlsx" hidden><div id="aviso" role="status"></div>
       <div class="meta">
-        <div class="field"><label>TAG / Código</label><input id="tag" placeholder="Ex.: WT904001"></div>
+        <div class="field"><label>TAG / Código</label><input id="tag" autocomplete="off" placeholder="Buscar TAG ou nome" aria-label="TAG" aria-controls="opcoes"><div id="opcoes" hidden></div></div>
         <div class="field"><label>Equipamento</label><input id="equipamento" placeholder="Ex.: Transportador CV-101"></div>
         <div class="field"><label>Setor / Área</label><input id="area" placeholder="Ex.: Linha 01"></div>
         <div class="field"><label>Responsável</label><input id="responsavel" placeholder="Nome do avaliador"></div>
