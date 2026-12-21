@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avaliação de Criticidade de Equipamentos</title>
+<style>
+:root{
+  --bg:#f2f3f4;
+  --card:#ffffff;
+  --gray:#672F25;
+  --gray-dark:#672F25;
+  --gray-soft:#e4e7e9;
+  --line:#d9dddf;
+  --text:#2f3336;
+  --muted:#6f767b;
+
+  /* Paleta da matriz */
+  --crit-a:#d80000;
+  --crit-b:#f06b00;
+  --crit-c:#ffb300;
+
+  --shadow:0 5px 18px rgba(0,0,0,.07);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Segoe UI, Arial, sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+.page{
+  max-width:1860px;
+  margin:auto;
+  padding:12px 18px 34px;
+}
+.sticky{
+  position:sticky;
+  top:0;
+  z-index:50;
+  background:var(--bg);
+  padding-bottom:10px;
+}
+.header{
+  background:#672F25;
+  color:#fff;
+  border-radius:18px;
+  padding:18px 24px;
+  box-shadow:var(--shadow);
+}
+.header h1{
+  margin:0 0 16px;
+  font-size:28px;
+}
+.meta{
+  display:grid;
+  grid-template-columns:1fr 1.6fr 1.1fr 1.2fr .85fr;
+  gap:12px;
+}
+.field label{
+  display:block;
+  font-size:11px;
+  font-weight:800;
+  margin-bottom:6px;
+  text-transform:uppercase;
+}
+.field input{
+  width:100%;
+  border:1px solid rgba(255,255,255,.45);
+  background:rgba(255,255,255,.13);
+  color:white;
+  border-radius:9px;
+  min-height:38px;
+  padding:8px 10px;
+  outline:none;
+}
+.field input::placeholder{color:#ececec}
+
+.status{
+  margin-top:10px;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:14px 18px;
+  box-shadow:var(--shadow);
+}
+.instructions{
+  display:block;
+}
+.status.result-mode .instructions{display:none}
+.result{
+  display:none;
+  align-items:center;
+  gap:16px;
+}
+.status.result-mode .result{display:flex}
+.instructions-row{
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  font-weight:800;
+}
+.progress{
+  height:8px;
+  margin-top:10px;
+  background:#eceff0;
+  border-radius:20px;
+  overflow:hidden;
+}
+.progress>div{
+  height:100%;
+  width:0;
+  background:var(--gray);
+  transition:.2s;
+}
+.scoreline{
+  font-size:12px;
+  color:var(--muted);
+  margin-top:7px;
+}
+.grade{
+  width:82px;
+  height:82px;
+  border-radius:18px;
+  color:white;
+  font-size:48px;
+  font-weight:900;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+}
+.grade.A{background:var(--crit-a)}
+.grade.B{background:var(--crit-b)}
+.grade.C{background:var(--crit-c)}
+.result-main{flex:1}
+.result-main h2{
+  margin:0 0 5px;
+  font-size:22px;
+}
+.result-main p{
+  margin:0 0 8px;
+  color:var(--muted);
+  font-size:13px;
+}
+.chips{
+  display:flex;
+  gap:7px;
+  flex-wrap:wrap;
+}
+.chip{
+  background:#f0f1f2;
+  border-radius:8px;
+  padding:6px 9px;
+  font-size:12px;
+  font-weight:700;
+}
+.actions{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+}
+.btn{
+  border:0;
+  border-radius:9px;
+  min-height:38px;
+  padding:0 13px;
+  font-weight:800;
+  cursor:pointer;
+}
+.btn.save{background:var(--gray-dark);color:white}
+.btn.print{background:#672F25;color:white}
+.btn.clear{background:#eceeef;color:#444}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.save-feedback{
+  font-size:11px;
+  margin-top:6px;
+  text-align:right;
+  color:var(--muted);
+}
+
+/* faixa compacta dos 5 critérios */
+.stage-title{
+  margin:10px 0 8px;
+  background:var(--gray);
+  color:white;
+  border-radius:10px;
+  padding:9px 14px;
+  font-size:13px;
+  font-weight:900;
+}
+.criteria-strip{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:10px;
+}
+.criterion{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:13px;
+  min-height:162px;
+  box-shadow:0 3px 12px rgba(0,0,0,.04);
+}
+.criterion-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:7px;
+}
+.criterion-name{
+  font-size:14px;
+  font-weight:900;
+  line-height:1.2;
+}
+.score-box{
+  min-width:42px;
+  height:34px;
+  border-radius:9px;
+  background:var(--gray);
+  color:white;
+  font-size:18px;
+  font-weight:900;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.criterion small{
+  display:block;
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.35;
+  min-height:42px;
+  margin-bottom:10px;
+}
+.select-label{
+  display:block;
+  font-size:10px;
+  font-weight:800;
+  color:#666;
+  margin-bottom:5px;
+  text-transform:uppercase;
+}
+.criterion select{
+  width:100%;
+  height:40px;
+  border:1px solid #cfd4d7;
+  border-radius:9px;
+  background:white;
+  padding:0 9px;
+  font-size:13px;
+  font-weight:700;
+  color:#333;
+  outline:none;
+}
+.criterion select:focus{
+  border-color:#888;
+  box-shadow:0 0 0 3px rgba(100,100,100,.08);
+}
+.criterion.done{
+  border-color:#aeb4b7;
+  background:#fbfbfb;
+}
+
+/* Matrizes compactas */
+.matrix-area{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin-top:12px;
+}
+.matrix-card{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:13px;
+}
+.matrix-card h3{
+  margin:0 0 10px;
+  font-size:14px;
+}
+table{
+  width:100%;
+  border-collapse:separate;
+  border-spacing:5px;
+  font-size:11px;
+}
+th{
+  background:var(--gray);
+  color:white;
+  border-radius:6px;
+  padding:7px 5px;
+}
+td{
+  background:#f0f0f0;
+  border-radius:7px;
+  padding:7px 5px;
+  text-align:center;
+}
+.classA{background:var(--crit-a);color:white;font-weight:900}
+.classB{background:var(--crit-b);color:white;font-weight:900}
+.classC{background:var(--crit-c);color:white;font-weight:900}
+.footer{
+  margin-top:13px;
+  text-align:center;
+  color:#888;
+  font-size:10px;
+}
+@media(max-width:1150px){
+  .criteria-strip{grid-template-columns:repeat(2,1fr)}
+  .meta{grid-template-columns:repeat(2,1fr)}
+  .matrix-area{grid-template-columns:1fr}
+}
+@media(max-width:650px){
+  .page{padding:7px}
+  .sticky{position:relative}
+  .criteria-strip{grid-template-columns:1fr}
+  .meta{grid-template-columns:1fr}
+  .result{flex-wrap:wrap}
+}
+@media print{
+  body{background:white}
+  .sticky{position:relative}
+  .btn,.save-feedback{display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="sticky">
+    <header class="header">
+      <h1>Avaliação de Criticidade de Equipamentos</h1>
+      <div class="meta">
+        <div class="field"><label>TAG / Código</label><input id="tag" placeholder="Ex.: WT904001"></div>
+        <div class="field"><label>Equipamento</label><input id="equipamento" placeholder="Ex.: Transportador CV-101"></div>
+        <div class="field"><label>Setor / Área</label><input id="area" placeholder="Ex.: Linha 01"></div>
+        <div class="field"><label>Responsável</label><input id="responsavel" placeholder="Nome do avaliador"></div>
+        <div class="field"><label>Data / Referência</label><input id="data" type="date"></div>
+      </div>
+    </header>
+
+    <section class="status" id="statusbar">
+      <div class="instructions">
+        <div class="instructions-row">
+          <span id="message">Selecione uma classificação para cada um dos 5 critérios.</span>
+          <span id="count">0/5</span>
+        </div>
+        <div class="progress"><div id="bar"></div></div>
+        <div class="scoreline" id="scoreline">Pontuação atual: 0 | Faixa possível ao concluir: 10 a 50 pontos.</div>
+      </div>
+
+      <div class="result">
+        <div class="grade" id="grade">—</div>
+        <div class="result-main">
+          <h2 id="resultTitle"></h2>
+          <p id="resultText"></p>
+          <div class="chips">
+            <span class="chip" id="impactChip"></span>
+            <span class="chip" id="rangeChip"></span>
+            <span class="chip" id="riskChip"></span>
+            <span class="chip" id="priorityChip"></span>
+          </div>
+        </div>
+        <div>
+          <div class="actions">
+            <button class="btn save" id="saveBtn" disabled onclick="saveEvaluation()">Salvar avaliação</button>
+            <button class="btn print" onclick="window.print()">Imprimir / PDF</button>
+            <button class="btn clear" onclick="resetForm()">Limpar</button>
+          </div>
+          <div class="save-feedback" id="saveFeedback"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="stage-title">ETAPA 1 — AVALIAÇÃO DOS 5 CRITÉRIOS</div>
+  <section class="criteria-strip" id="criteriaStrip"></section>
+
+  <div class="footer">Matriz de Criticidade — modelo de 3 etapas</div>
+</div>
+
+<script>
+const criteria = [
+  {code:'P',name:'Produção',question:'Impacto da parada sobre a produção.',invert:false},
+  {code:'S',name:'Saúde, Segurança e Meio Ambiente',question:'Impacto da falha sobre SSMA.',invert:false},
+  {code:'Q',name:'Qualidade',question:'Impacto da falha sobre a qualidade.',invert:false},
+  {code:'M',name:'Complexidade',question:'Complexidade / tempo necessário para manutenção (MTTR).',invert:false},
+  {code:'F',name:'Confiabilidade',question:'Nível de confiabilidade do equipamento (MTBF).',invert:true}
+];
+
+const normalOptions = [
+  ['Crítico',10],['Alto',8],['Médio',6],['Baixo',4],['Insignificante',2]
+];
+const reliabilityOptions = [
+  ['Crítico',10],['Alto',8],['Médio',6],['Baixo',4],['Insignificante',2]
+];
+
+let currentEvaluationId='';
+let alreadySaved=false;
+
+function el(id){return document.getElementById(id)}
+
+function render(){
+  const root=el('criteriaStrip');
+  root.innerHTML='';
+  criteria.forEach(c=>{
+    const box=document.createElement('div');
+    box.className='criterion';
+    box.id='card_'+c.code;
+    box.innerHTML=`
+      <div class="criterion-top">
+        <div class="criterion-name">${c.name}</div>
+        <div class="score-box" id="score_${c.code}">—</div>
+      </div>
+      <small>${c.question}</small>
+      <label class="select-label">Classificação</label>
+      <select id="sel_${c.code}" data-code="${c.code}">
+        <option value="">Selecione...</option>
+        <option value="10">Crítico — 10 pontos</option>
+        <option value="8">Alto — 8 pontos</option>
+        <option value="6">Médio — 6 pontos</option>
+        <option value="4">Baixo — 4 pontos</option>
+        <option value="2">Insignificante — 2 pontos</option>
+      </select>
+    `;
+    root.appendChild(box);
+  });
+
+  document.querySelectorAll('select[data-code]').forEach(s=>{
+    s.addEventListener('change',update);
+  });
+}
+
+function answers(){
+  const a={};
+  criteria.forEach(c=>{
+    const s=el('sel_'+c.code);
+    if(s.value){
+      a[c.code]=Number(s.value);
+    }
+  });
+  return a;
+}
+
+function compute(a){
+  const answered=Object.keys(a).length;
+  const current=Object.values(a).reduce((s,v)=>s+v,0);
+  const missing=5-answered;
+  const min=current+missing*2;
+  const max=current+missing*10;
+
+  if(answered<5){
+    return {answered,current,min,max,complete:false};
+  }
+
+  const impact=current;
+  let range,risk,criticality,priority,explanation;
+
+  if(impact>=41){
+    range='CRÍTICO (41–50)';
+    if(Math.max(a.P,a.S,a.Q)===10){
+      risk=1;
+      explanation='Impacto crítico e pelo menos um dos critérios Produção, SSMA ou Qualidade recebeu 10 pontos.';
+    }else{
+      risk=2;
+      explanation='Impacto crítico, sem pontuação 10 em Produção, SSMA ou Qualidade.';
+    }
+    criticality='A';
+    priority='Alta';
+  }else if(impact>=31){
+    range='ALTO (31–40)';
+    if(Math.max(a.P,a.S,a.Q)>=8){
+      risk=2;
+      criticality='A';
+      priority='Alta';
+      explanation='Impacto alto com pelo menos um dos critérios Produção, SSMA ou Qualidade igual ou superior a 8 pontos.';
+    }else{
+      risk=3;
+      criticality='B';
+      priority='Média';
+      explanation='Impacto alto com Produção, SSMA e Qualidade limitados a 6 pontos.';
+    }
+  }else if(impact>=21){
+    range='MÉDIO (21–30)';
+    risk=3;
+    criticality='C';
+    priority='Baixa';
+    explanation='Impacto médio: regra definida como Risco 3 e Criticidade C.';
+  }else if(impact>=16){
+    range='BAIXO (16–20)';
+    risk=4;
+    criticality='C';
+    priority='Baixa';
+    explanation='Impacto baixo: regra definida como Risco 4 e Criticidade C.';
+  }else{
+    range='BAIXO (10–15)';
+    risk=5;
+    criticality='C';
+    priority='Baixa';
+    explanation='Faixa mínima de impacto: regra definida como Risco 5 e Criticidade C.';
+  }
+  return {answered,current,min,max,complete:true,impact,range,risk,criticality,priority,explanation};
+}
+
+function update(){
+  const a=answers();
+  const r=compute(a);
+
+  criteria.forEach(c=>{
+    const score=el('score_'+c.code);
+    const card=el('card_'+c.code);
+    score.textContent=a[c.code] ?? '—';
+    card.classList.toggle('done',!!a[c.code]);
+  });
+
+  el('count').textContent=`${r.answered}/5`;
+  el('bar').style.width=`${r.answered/5*100}%`;
+  el('scoreline').textContent=`Pontuação atual: ${r.current} | Faixa possível ao concluir: ${r.min} a ${r.max} de 50 pontos.`;
+
+  if(r.answered===0){
+    el('message').textContent='Selecione uma classificação para cada um dos 5 critérios.';
+  }else if(!r.complete){
+    el('message').textContent=`Continue preenchendo: faltam ${5-r.answered} critério(s).`;
+  }
+
+  if(r.complete){
+    el('statusbar').classList.add('result-mode');
+    el('grade').className='grade '+r.criticality;
+    el('grade').textContent=r.criticality;
+    el('resultTitle').textContent=`Criticidade ${r.criticality} definida`;
+    el('resultText').textContent=r.explanation;
+    el('impactChip').textContent=`Impacto: ${r.impact}/50`;
+    el('rangeChip').textContent=`Faixa: ${r.range}`;
+    el('riskChip').textContent=`Risco: ${r.risk}`;
+    el('priorityChip').textContent=`Prioridade: ${r.priority}`;
+  }else{
+    el('statusbar').classList.remove('result-mode');
+  }
+
+  updateSaveButton(r);
+}
+
+function updateSaveButton(r){
+  const metaOk=
+    el('tag').value.trim() &&
+    el('equipamento').value.trim() &&
+    el('area').value.trim() &&
+    el('responsavel').value.trim() &&
+    el('data').value;
+
+  const btn=el('saveBtn');
+  btn.disabled=alreadySaved || !r.complete || !metaOk;
+  btn.textContent=alreadySaved?'Avaliação salva':'Salvar avaliação';
+
+  if(r.complete && !alreadySaved){
+    el('saveFeedback').textContent=metaOk
+      ? 'Avaliação pronta para salvar.'
+      : 'Preencha os campos de identificação para habilitar o salvamento.';
+  }else{
+    el('saveFeedback').textContent='';
+  }
+}
+
+function newId(){
+  return crypto?.randomUUID ? crypto.randomUUID() : 'AV-'+Date.now();
+}
+
+function iniciarNovaAvaliacao(){
+  criteria.forEach(c=>el('sel_'+c.code).value='');
+  ['tag','equipamento','area','responsavel'].forEach(i=>el(i).value='');
+  el('data').value=new Date().toISOString().slice(0,10);
+  currentEvaluationId=newId();
+  alreadySaved=false;
+}
+
+function resetForm(){
+  if(!confirm('Deseja limpar toda a avaliação?'))return;
+  iniciarNovaAvaliacao();
+  update();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function buildPayload(){
+  const a=answers();
+  const r=compute(a);
+  return {
+    avaliacao_id:currentEvaluationId,
+    data_registro:new Date().toISOString(),
+    data_referencia:el('data').value,
+    tag:el('tag').value.trim(),
+    equipamento:el('equipamento').value.trim(),
+    area:el('area').value.trim(),
+    responsavel:el('responsavel').value.trim(),
+    producao:a.P ?? '',
+    ssma:a.S ?? '',
+    qualidade:a.Q ?? '',
+    complexidade:a.M ?? '',
+    confiabilidade:a.F ?? '',
+    impacto:r.impact ?? '',
+    faixa:r.range ?? '',
+    risco:r.risk ?? '',
+    criticidade:r.criticality ?? '',
+    prioridade:r.priority ?? '',
+    origem:location.href
+  };
+}
+
+async function saveEvaluation(){
+  const btn=el('saveBtn');
+  btn.disabled=true;
+  btn.textContent='Salvando...';
+  try{
+    const response=await fetch('/api/avaliacoes',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(buildPayload())
+    });
+    if(!response.ok || !(await response.json()).ok) throw new Error('Gravação não confirmada. Tente novamente.');
+    alreadySaved=true;
+    btn.textContent='Avaliação salva';
+    el('saveFeedback').textContent='✓ Avaliação enviada ao banco.';
+  }catch(e){
+    btn.disabled=false;
+    btn.textContent='Salvar avaliação';
+    el('saveFeedback').textContent='Não foi possível salvar: '+e.message;
+  }
+}
+
+['tag','equipamento','area','responsavel','data'].forEach(id=>{
+  el(id).addEventListener('input',update);
+  el(id).addEventListener('change',update);
+});
+
+render();
+iniciarNovaAvaliacao();
+update();
+</script>
+</body>
+</html>
