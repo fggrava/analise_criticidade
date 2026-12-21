@@ -421,7 +421,7 @@ const reliabilityOptions = [
 ];
 
 let currentEvaluationId='';
-let alreadySaved=false;
+let versao=null,consultando=false,salvando=false;
 
 function el(id){return document.getElementById(id)}
 
@@ -574,12 +574,12 @@ function updateSaveButton(r){
     el('data').value;
 
   const btn=el('saveBtn');
-  btn.disabled=alreadySaved || !r.complete || !metaOk;
-  btn.textContent=alreadySaved?'Avaliação salva':'Salvar avaliação';
+  btn.disabled=consultando || salvando || !r.complete || !metaOk;
+  btn.textContent=salvando?'Salvando…':versao?'Editar avaliação':'Salvar avaliação';
 
-  if(r.complete && !alreadySaved){
+  if(r.complete && !consultando){
     el('saveFeedback').textContent=metaOk
-      ? 'Avaliação pronta para salvar.'
+      ? (versao?'Revise as pontuações e confirme a edição.':'Avaliação pronta para salvar.')
       : 'Preencha os campos de identificação para habilitar o salvamento.';
   }else{
     el('saveFeedback').textContent='';
@@ -593,9 +593,10 @@ function newId(){
 function iniciarNovaAvaliacao(){
   criteria.forEach(c=>el('sel_'+c.code).value='');
   ['tag','equipamento','area','responsavel'].forEach(i=>el(i).value='');
-  el('data').value=new Date().toISOString().slice(0,10);
+  el('data').value=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});
   currentEvaluationId=newId();
-  alreadySaved=false;
+  versao=null;consultando=false;
+  document.dispatchEvent(new Event('nova-avaliacao'));
 }
 
 function resetForm(){
@@ -609,7 +610,7 @@ function buildPayload(){
   const a=answers();
   const r=compute(a);
   return {
-    avaliacao_id:currentEvaluationId,
+    avaliacao_id:currentEvaluationId,versao,
     data_registro:new Date().toISOString(),
     data_referencia:el('data').value,
     tag:el('tag').value.trim(),
@@ -632,21 +633,30 @@ function buildPayload(){
 
 async function saveEvaluation(){
   const btn=el('saveBtn');
-  btn.disabled=true;
-  btn.textContent='Salvando...';
+  if(btn.disabled||salvando)return;
+  const payload=buildPayload()
+  const fields=document.querySelectorAll('.meta input,select[data-code],.btn.clear')
+  salvando=true
+  fields.forEach(f=>f.disabled=true)
+  el('opcoes').hidden=true
+  update()
   try{
     const response=await fetch('/api/avaliacoes',{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify(buildPayload())
+      method:versao?'PUT':'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
     });
-    if(!response.ok || !(await response.json()).ok) throw new Error('Gravação não confirmada. Tente novamente.');
-    alreadySaved=true;
-    btn.textContent='Avaliação salva';
-    el('saveFeedback').textContent='✓ Avaliação enviada ao banco.';
+    if(response.status===409)throw Error('Avaliação alterada. Limpe o formulário e selecione a TAG novamente.')
+    if(!response.ok || !(await response.json()).ok)throw Error('Gravação não confirmada. Tente novamente.')
+    iniciarNovaAvaliacao()
+    el('aviso').textContent='✓ TAG '+payload.tag+(payload.versao?' atualizada.':' salva.')
+    window.scrollTo(0,0)
   }catch(e){
-    btn.disabled=false;
-    btn.textContent='Salvar avaliação';
-    el('saveFeedback').textContent='Não foi possível salvar: '+e.message;
+    el('aviso').textContent='Não foi possível salvar: '+e.message
+  }finally{
+    fields.forEach(f=>f.disabled=false)
+    salvando=false
+    update()
+    if(!el('tag').value)el('tag').focus({preventScroll:true})
   }
 }
 

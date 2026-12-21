@@ -6,7 +6,14 @@ export default async function handler(req,res){
   if(req.method==='GET'){
    if(req.query.painel==='1') return res.json(await sql`select linha, nova_criticidade as classe,count(*)::int as n from equipamentos group by 1,2 order by 1,2`)
    const q=String(req.query.q||'').trim().toUpperCase().slice(0,500)
-   return res.json(await sql`select tag,descricao,linha from equipamentos
+   return res.json(await sql`select e.tag,e.descricao,e.linha,a.*
+    from equipamentos e
+    left join lateral (
+      select avaliacao_id,data_registro::text as versao, data_referencia::text as referencia,
+       responsavel,producao,ssma,qualidade,complexidade,confiabilidade
+      from avaliacoes where upper(trim(tag))=e.tag
+      order by data_registro desc,avaliacao_id desc limit 1
+    ) a on true
     where starts_with(tag,${q}) or strpos(upper(descricao),${q})>0
     order by (tag=${q}) desc,starts_with(tag,${q}) desc,tag limit 50`)
   }

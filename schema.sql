@@ -28,3 +28,8 @@ INSERT INTO equipamentos(tag,descricao,linha,nova_criticidade,ultima_avaliacao)
  SELECT DISTINCT ON(upper(trim(tag))) upper(trim(tag)),equipamento,area,criticidade,data_registro
  FROM avaliacoes ORDER BY upper(trim(tag)),data_registro DESC
  ON CONFLICT DO NOTHING;
+
+ALTER TABLE avaliacoes ADD COLUMN IF NOT EXISTS revisoes jsonb NOT NULL DEFAULT '[]'::jsonb;
+CREATE OR REPLACE TRIGGER classificar AFTER INSERT OR UPDATE ON avaliacoes
+ FOR EACH ROW EXECUTE FUNCTION atualizar_equipamento();
+CREATE INDEX IF NOT EXISTS idx_avaliacao_tag_data ON avaliacoes(upper(trim(tag)),data_registro DESC,avaliacao_id DESC);

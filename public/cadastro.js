@@ -35,21 +35,43 @@ file.onchange=async()=>{
  }catch(err){note.textContent=err.message}finally{el('importar').disabled=false}
 }
 let timer,seq=0,auto='',pos=-1
+document.addEventListener('nova-avaliacao',()=>{
+ clearTimeout(timer);seq++;auto='';box.hidden=true;box.replaceChildren();note.textContent=''
+})
 function choose(r,close=true){
+ if(salvando)return
+ if(close){seq++;box.hidden=true}
+ consultando=false
+ if(auto===r.tag){update();return}
+ if(r.avaliacao_id){
+  versao=r.versao;currentEvaluationId=r.avaliacao_id
+  el('responsavel').value=r.responsavel;el('data').value=r.referencia
+  const valores={P:r.producao,S:r.ssma,Q:r.qualidade,M:r.complexidade,F:r.confiabilidade}
+  criteria.forEach(c=>el('sel_'+c.code).value=valores[c.code])
+ }
+
  tagInput.value=auto=r.tag
  el('equipamento').value=r.descricao;el('area').value=r.linha
- if(close){seq++;box.hidden=true}
  update()
 }
-function search(){
+function search(event){
+ if(event.type==='focus'&&(!tagInput.value||auto))return
+ if(event.type==='input')note.textContent=''
+
  const id=++seq,q=tagInput.value.trim()
  clearTimeout(timer);box.hidden=true;pos=-1
- if(auto&&auto!==q){auto='';el('equipamento').value=el('area').value='';update()}
+ if(auto&&auto!==q){
+  auto='';el('equipamento').value=el('area').value=''
+  criteria.forEach(c=>el('sel_'+c.code).value='')
+  if(versao){el('responsavel').value='';el('data').value=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})}
+  versao=null;currentEvaluationId=newId()
+ }
+ consultando=!!q;update()
  timer=setTimeout(async()=>{
   try{
    const results=await request('?q='+encodeURIComponent(q))
    if(id!==seq||tagInput.value.trim()!==q)return
-   box.replaceChildren()
+   consultando=false;update();box.replaceChildren()
    for(const r of results){
     const btn=document.createElement('button')
     btn.textContent=r.tag+' · '+r.descricao+' — '+r.linha
@@ -57,11 +79,12 @@ function search(){
     btn.onclick=()=>choose(r);box.append(btn)
    }
    if(results[0]?.tag===q.toUpperCase())choose(results[0],false)
-   box.hidden=!results.length||document.activeElement!==tagInput
-  }catch{note.textContent='Não foi possível consultar as TAGs.'}
+   box.hidden=!!auto||!results.length||document.activeElement!==tagInput
+  }catch{if(id===seq)note.textContent='Não foi possível consultar as TAGs. Digite novamente.'}
  },160)
 }
 tagInput.onfocus=tagInput.oninput=search
+tagInput.onclick=()=>{if(!tagInput.value)search({type:'click'})}
 tagInput.onblur=()=>setTimeout(()=>box.hidden=true,180)
 tagInput.onkeydown=e=>{
  if(box.hidden)return
@@ -73,9 +96,6 @@ tagInput.onkeydown=e=>{
   box.children[pos].scrollIntoView({block:'nearest'})
  }
 }
-document.querySelector('.page').addEventListener('input',()=>{
- if(alreadySaved){alreadySaved=false;currentEvaluationId=newId();update()}
-},true)
 let stats=[]
 const line=el('linha'),fmt=n=>n.toLocaleString('pt-BR')
 function draw(){

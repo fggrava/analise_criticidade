@@ -60,7 +60,7 @@ function compute(a){
 }
 
 export default async function handler(req,res){
-  if(req.method!=='POST') return res.status(405).end();
+  if(!['POST','PUT'].includes(req.method)) return res.status(405).end();
   if(req.headers['content-type']?.split(';')[0]!=='application/json') return res.status(415).end();
   if(req.headers.origin && req.headers.origin!=='https://'+req.headers.host) return res.status(403).end();
   const b=req.body||{};
@@ -73,11 +73,25 @@ export default async function handler(req,res){
   const r=compute(a);
   try{
     const sql=neon(process.env.DATABASE_URL);
+    if(req.method==='PUT'){
+      if(typeof b.versao!=='string')return res.status(400).end()
+      const rows=await sql`UPDATE avaliacoes AS a SET
+       revisoes=a.revisoes || jsonb_build_array(to_jsonb(a)-'revisoes'),
+       data_registro=now(),data_referencia=${d},equipamento=${b.equipamento},area=${b.area},responsavel=${b.responsavel},
+       producao=${a.P},ssma=${a.S},qualidade=${a.Q},complexidade=${a.M},confiabilidade=${a.F},
+       impacto=${r.impact},faixa=${r.range},risco=${r.risk},criticidade=${r.criticality},prioridade=${r.priority}
+       WHERE a.avaliacao_id=${b.avaliacao_id} AND a.data_registro::text=${b.versao}
+       AND a.avaliacao_id=(SELECT avaliacao_id FROM avaliacoes WHERE upper(trim(tag))=upper(trim(${b.tag}))
+       ORDER BY data_registro DESC,avaliacao_id DESC LIMIT 1)
+       RETURNING avaliacao_id`
+      return res.status(rows.length?200:409).json({ok:!!rows.length})
+    }
     const rows=await sql`INSERT INTO avaliacoes
       (avaliacao_id,data_referencia,tag,equipamento,area,responsavel,producao,ssma,qualidade,
        complexidade,confiabilidade,impacto,faixa,risco,criticidade,prioridade,origem)
-      VALUES (${b.avaliacao_id},${d},${b.tag},${b.equipamento},${b.area},${b.responsavel},
-       ${a.P},${a.S},${a.Q},${a.M},${a.F},${r.impact},${r.range},${r.risk},${r.criticality},${r.priority},${'https://'+req.headers.host})
+      SELECT ${b.avaliacao_id},${d},${b.tag},${b.equipamento},${b.area},${b.responsavel},
+       ${a.P},${a.S},${a.Q},${a.M},${a.F},${r.impact},${r.range},${r.risk},${r.criticality},${r.priority},${'https://'+req.headers.host}
+      WHERE NOT EXISTS (SELECT 1 FROM avaliacoes WHERE upper(trim(tag))=upper(trim(${b.tag})))
       ON CONFLICT DO NOTHING RETURNING avaliacao_id`;
     return res.status(rows.length?201:409).json({ok:!!rows.length});
   }catch{ return res.status(503).json({ok:false}); }
