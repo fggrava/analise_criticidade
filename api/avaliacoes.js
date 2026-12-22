@@ -1,61 +1,30 @@
 import { neon } from '@neondatabase/serverless';
 function compute(a){
-  const answered=Object.keys(a).length;
-  const current=Object.values(a).reduce((s,v)=>s+v,0);
-  const missing=5-answered;
-  const min=current+missing*2;
-  const max=current+missing*10;
-
-  if(answered<5){
-    return {answered,current,min,max,complete:false};
-  }
-
+  const values=Object.values(a),answered=values.length;
+  const current=values.reduce((sum,v)=>sum+v,0);
+  const min=current+(5-answered)*2,max=current+(5-answered)*10;
+  if(answered<5)return {answered,current,min,max,complete:false};
   const impact=current;
-  let range,risk,criticality,priority,explanation;
-
-  if(impact>=41){
-    range='CRÍTICO (41–50)';
-    if(Math.max(a.P,a.S,a.Q)===10){
-      risk=1;
-      explanation='Impacto crítico e pelo menos um dos critérios Produção, SSMA ou Qualidade recebeu 10 pontos.';
-    }else{
-      risk=2;
-      explanation='Impacto crítico, sem pontuação 10 em Produção, SSMA ou Qualidade.';
-    }
-    criticality='A';
-    priority='Alta';
-  }else if(impact>=31){
-    range='ALTO (31–40)';
-    if(Math.max(a.P,a.S,a.Q)>=8){
-      risk=2;
-      criticality='A';
-      priority='Alta';
-      explanation='Impacto alto com pelo menos um dos critérios Produção, SSMA ou Qualidade igual ou superior a 8 pontos.';
-    }else{
-      risk=3;
-      criticality='B';
-      priority='Média';
-      explanation='Impacto alto com Produção, SSMA e Qualidade limitados a 6 pontos.';
-    }
-  }else if(impact>=21){
-    range='MÉDIO (21–30)';
-    risk=3;
-    criticality='C';
-    priority='Baixa';
-    explanation='Impacto médio: regra definida como Risco 3 e Criticidade C.';
-  }else if(impact>=16){
-    range='BAIXO (16–20)';
-    risk=4;
-    criticality='C';
-    priority='Baixa';
-    explanation='Impacto baixo: regra definida como Risco 4 e Criticidade C.';
+  const column=impact<=20?0:impact<=30?1:impact<=40?2:3;
+  const range=['BAIXO (10–20)','MÉDIO (21–30)','ALTO (31–40)','CRÍTICO (41–50)'][column];
+  const special=[['SSMA',a.S],['Qualidade',a.Q],['Produção',a.P]];
+  const hits=n=>special.filter(([,v])=>v===n).map(([name])=>name).join(', ');
+  let risk,reason;
+  if(impact>=41||hits(10)){
+    risk=1;
+    reason=impact>=41?'Impacto de 41 a 50 pontos':hits(10)+' com 10 pontos';
+  }else if(impact>=31||hits(8)){
+    risk=2;
+    reason=impact>=31?'Impacto de 31 a 40 pontos':hits(8)+' com 8 pontos';
   }else{
-    range='BAIXO (10–15)';
-    risk=5;
-    criticality='C';
-    priority='Baixa';
-    explanation='Faixa mínima de impacto: regra definida como Risco 5 e Criticidade C.';
+    risk=impact>=21?3:impact>=16?4:5;
+    reason='Impacto de '+({3:'21 a 30',4:'16 a 20',5:'10 a 15'})[risk]+' pontos';
   }
+  const matrix=[['B','B','A','A'],['C','B','A',null],['C','C',null,null],['C',null,null,null],['C',null,null,null]];
+  const criticality=matrix[risk-1][column];
+  if(!criticality)throw Error('Cruzamento de risco e impacto inválido.');
+  const priority={A:'Alta',B:'Média',C:'Baixa'}[criticality];
+  const explanation=reason+' determina o risco '+risk+'. Com impacto '+impact+', a matriz indica classe '+criticality+'.';
   return {answered,current,min,max,complete:true,impact,range,risk,criticality,priority,explanation};
 }
 
@@ -96,3 +65,4 @@ export default async function handler(req,res){
     return res.status(rows.length?201:409).json({ok:!!rows.length});
   }catch{ return res.status(503).json({ok:false}); }
 }
+
